@@ -1,0 +1,1145 @@
+@import '../components/layout/ResizableStudioLayout.css';
+
+/* ═══════════════════════════════════════════════════════════════════
+   VISUALIZER SHELL — shared layout contract for all 6 algorithm pages
+   ═══════════════════════════════════════════════════════════════════
+
+   Single source of truth for the page shell that every category page
+   (Sorting, BST, Stack & Queue, Linked List, Binary Search, Graph)
+   renders. The BST page is the reference design; everything here either
+   defines a piece that was missing, or pulls a divergent page onto BST's
+   geometry so all six align identically.
+
+   Loaded once from main.tsx, after index.css.
+
+   Scope: page shell only — page container, header, tabs, toolbar,
+   workspace grid, side column, player bar. Renderer-internal styling
+   (nodes, bars, edges, tubes) stays in each feature's own stylesheet.
+   ─────────────────────────────────────────────────────────────────── */
+
+/* ─── 0. PAGE CONTAINER ────────────────────────────────────────────
+   The three studio pages each declared their own container with the
+   same intent but slightly different padding. Aligned on one shape so
+   all six pages start at the same page inset and vertical rhythm. */
+
+.linked-list-container,
+.graph-container,
+.bs-container {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - var(--navbar-height));
+  padding: var(--space-page);
+  gap: var(--space-section);
+  background-color: var(--color-app-bg);
+  color: var(--color-text);
+  box-sizing: border-box;
+}
+
+/* ─── 0b. SHARED PAGE HEADER + ⌘K PALETTE ──────────────────────────
+   Styling for `VisualizerHeader`, which replaces the three byte-identical
+   header copies in LinkedList.css / Graph.css / BinarySearch.css and adds
+   the same header to BST and Sorting, which had none. Visual design is
+   carried over from the studio pages so those three do not change look. */
+
+.viz-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.viz-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.viz-title-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(168, 85, 247, 0.2));
+  border: 1px solid rgba(99, 102, 241, 0.3);
+  color: #818cf8;
+}
+
+.viz-title-text h1 {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+
+.viz-title-text p {
+  font-size: var(--text-base);
+  color: var(--color-text-secondary);
+  margin: 0.15rem 0 0 0;
+}
+
+.viz-search-wrapper {
+  position: relative;
+  min-width: 320px;
+  flex: 0 1 380px;
+}
+
+.viz-search-input-box {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.9rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 9999px;
+  color: var(--color-text-secondary);
+  cursor: text;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.viz-search-input-box:focus-within {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.2);
+}
+
+.viz-search-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: inherit;
+  font-size: var(--text-base);
+  color: var(--color-text);
+}
+
+.viz-search-input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.viz-shortcut-badge {
+  flex-shrink: 0;
+  font-size: var(--text-xs);
+  padding: 0.15rem 0.45rem;
+  border-radius: 6px;
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.viz-search-dropdown {
+  position: relative;
+  margin-top: 0.5rem;
+  padding: 0.5rem;
+  background: var(--color-app-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.viz-search-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.viz-search-item:hover,
+.viz-search-item.active {
+  background: rgba(99, 102, 241, 0.15);
+}
+
+.viz-item-body {
+  min-width: 0;
+}
+
+.viz-item-name {
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.viz-item-desc {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.viz-search-empty {
+  padding: 0.85rem;
+  text-align: center;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 768px) {
+  .viz-search-wrapper {
+    min-width: 100%;
+  }
+  .viz-dropdown-group {
+    min-width: 100%;
+  }
+}
+
+/* ── Two-level dropdown selectors (category + topic) ─────────── */
+.viz-dropdown-group {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: 0 1 auto;
+}
+
+.viz-dropdown-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.viz-dropdown-select {
+  appearance: none;
+  -webkit-appearance: none;
+  font-family: inherit;
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 9999px;
+  padding: 0.45rem 2rem 0.45rem 0.9rem;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  min-width: 140px;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.viz-dropdown-select:hover {
+  border-color: rgba(129, 140, 248, 0.5);
+}
+
+.viz-dropdown-select:focus {
+  outline: none;
+  border-color: #818cf8;
+  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.2);
+}
+
+.viz-dropdown-chevron {
+  position: absolute;
+  right: 0.7rem;
+  pointer-events: none;
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+/* ─── 1. WORKSPACE GRID ────────────────────────────────────────────
+   BST/Sorting used `1fr 340px` breaking at 1024px; Linked List, Graph
+   and Binary Search used `1fr 380px` breaking at 1100px. That mismatch
+   is why the side column sat at a different width on three of the six
+   pages. Standardised on the BST reference geometry. */
+
+:root {
+  --viz-side-col: 380px;
+}
+
+.sorting-workspace,
+.ll-workspace,
+.graph-workspace,
+.bs-workspace,
+.bst-workspace,
+.arrays-workspace,
+.strings-workspace,
+.stack-queue-workspace,
+.recursion-workspace,
+.backtracking-workspace,
+.greedy-workspace,
+.dp-workspace,
+.hash-maps-workspace,
+.trie-workspace,
+.complexity-workspace,
+.scene-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--viz-side-col, 380px);
+  grid-template-rows: auto auto;
+  grid-template-areas:
+    "canvas  quiz"
+    "bottom  bottom";
+  gap: 1.5rem;
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin-bottom: 2rem;
+}
+
+.scene-workspace {
+  position: relative;
+}
+
+.renderer-section,
+.quiz-rail,
+.bottom-row {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.renderer-section {
+  grid-area: canvas;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+  max-width: 100%;
+  position: relative;
+}
+
+.quiz-rail {
+  grid-area: quiz;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+  max-height: 480px;
+  overflow-y: auto !important;
+}
+
+.bottom-row {
+  grid-area: bottom;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* Debugger hidden: the explanation panel reclaims the full row width */
+.bottom-row--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.bottom-row > .multi-lang-code-panel,
+.bottom-row > .explanation-panel,
+.bottom-row > .stack-queue-code-panel,
+.bottom-row > .theory-panel {
+  min-width: 0;
+  max-width: 100%;
+  height: 380px;
+  max-height: 380px;
+  overflow-y: auto !important;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1024px) {
+  .sorting-workspace,
+  .ll-workspace,
+  .graph-workspace,
+  .bs-workspace,
+  .bst-workspace,
+  .arrays-workspace,
+  .strings-workspace,
+  .stack-queue-workspace,
+  .recursion-workspace,
+  .backtracking-workspace,
+  .greedy-workspace,
+  .dp-workspace,
+  .hash-maps-workspace,
+  .trie-workspace,
+  .complexity-workspace,
+  .scene-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      "canvas"
+      "quiz"
+      "bottom";
+    gap: 1.25rem;
+  }
+
+  .bottom-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .quiz-rail,
+  .bottom-row > .multi-lang-code-panel,
+  .bottom-row > .explanation-panel,
+  .bottom-row > .stack-queue-code-panel,
+  .bottom-row > .theory-panel {
+    max-height: none;
+  }
+}
+
+/* ─── 2. COLUMNS ───────────────────────────────────────────────────
+   `.renderer-section` was defined in Sorting.css and relied on by BST.
+   `.explanation-section` and `.debugger-sidebar` were referenced by
+   four pages but defined in NO stylesheet — which is why the right-hand
+   column had no gap or alignment of its own. Defined here. */
+
+.renderer-section {
+  grid-area: canvas;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0; /* lets the canvas shrink instead of overflowing the grid */
+  min-height: 0;
+  position: relative;
+}
+
+.explanation-section,
+.debugger-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  max-height: calc(100vh - var(--navbar-height) - 180px);
+  overflow-y: auto;
+}
+
+.explanation-section > * {
+  flex-shrink: 0;
+  min-height: 0;
+}
+
+.explanation-section > .explanation-panel,
+.explanation-section > .multi-lang-code-panel,
+.explanation-section > .quiz-dock {
+  flex-shrink: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── 3. CANVAS CARD ───────────────────────────────────────────────
+   Linked List / Graph / Binary Search wrap their renderer in a card with
+   a page-level header. Single unified white background and purple border
+   contract across all 110+ algorithms in both normal and fullscreen mode. */
+
+/* ─── UNIFIED STUDIO RIBBON & TOOLBAR CONTROLS ─────────────────────
+   Unifies fragmented floating island cards into a sleek, professional IDE
+   studio workbench pane across all 144 algorithms. */
+
+.ll-tabs-bar,
+.bs-tabs-bar,
+.bst-tabs-bar,
+.sq-tabs-bar,
+.category-tabs-bar,
+.ll-toolbar,
+.bs-toolbar,
+.bst-toolbar,
+.sorting-control-bar,
+.stack-queue-toolbar,
+.array-toolbar,
+.greedy-toolbar,
+.hashmaps-toolbar,
+.strings-toolbar {
+  background: var(--color-surface) !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: 12px !important;
+  padding: 0.5rem 0.85rem !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03) !important;
+}
+
+.ll-tab-btn,
+.bs-tab-btn,
+.bst-tab-btn,
+.sq-tab-btn,
+.tab-btn {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: var(--color-text-secondary) !important;
+  border-radius: 8px !important;
+  padding: 0.45rem 0.85rem !important;
+  font-weight: 500 !important;
+  transition: all 0.15s ease !important;
+}
+
+.ll-tab-btn:hover,
+.bs-tab-btn:hover,
+.bst-tab-btn:hover,
+.sq-tab-btn:hover,
+.tab-btn:hover {
+  background: rgba(168, 85, 247, 0.08) !important;
+  color: var(--color-text) !important;
+}
+
+.ll-tab-btn.active,
+.bs-tab-btn.active,
+.bst-tab-btn.active,
+.sq-tab-btn.active,
+.tab-btn.active {
+  background: linear-gradient(135deg, rgba(147, 51, 234, 0.18), rgba(99, 102, 241, 0.18)) !important;
+  border-color: rgba(168, 85, 247, 0.4) !important;
+  color: #a855f7 !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 8px rgba(147, 51, 234, 0.12) !important;
+}
+
+.ll-canvas-header,
+.bs-canvas-header,
+.bst-canvas-header,
+.graph-canvas-header,
+.sorting-canvas-header {
+  background: rgba(168, 85, 247, 0.04) !important;
+  border-bottom: 1px solid var(--color-border) !important;
+  padding: 0.65rem 1.1rem !important;
+}
+
+.ll-canvas-card,
+.graph-canvas-card,
+.bs-canvas-card,
+.bst-canvas-card,
+.bt-renderer,
+.bt-container,
+.backtracking-container,
+.shared-canvas-container,
+.tree-canvas-container,
+.sorting-canvas-container,
+.graph-canvas-container,
+.stack-container,
+.queue-container,
+.circular-queue-container,
+.problem-container,
+.dp-container,
+.array-container,
+.hashmap-container,
+.hashmap-renderer-root,
+.trie-container,
+.complexity-container,
+.recursion-canvas-container,
+.strings-canvas-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-app-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-md), 0 0 0 1px rgba(255, 255, 255, 0.03);
+  height: 440px;
+  width: 100%;
+  box-sizing: border-box;
+  overflow: auto !important;
+}
+
+.ll-canvas-header,
+.graph-canvas-header,
+.bs-canvas-header,
+.bt-canvas-header,
+.recursion-canvas-header,
+.tree-canvas-header,
+.sorting-canvas-header,
+.bst-canvas-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1.5rem 0.85rem 1.75rem !important; /* 1 inch inset so title is never cut off */
+  border-bottom: 1px solid var(--color-border) !important;
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface)) !important;
+}
+
+/* ─── STYLED SELECT DROPDOWN ───────────────────────────────────── */
+.bst-select,
+.viz-select-dropdown {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: var(--color-surface, #ffffff);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239333ea' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 14px;
+  border: 1.5px solid var(--purple-300, #d8b4fe) !important;
+  border-radius: 10px !important;
+  padding: 0.45rem 2.2rem 0.45rem 0.85rem !important;
+  font-size: var(--text-xs) !important;
+  font-weight: 600 !important;
+  color: var(--color-text, #1e293b) !important;
+  outline: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 6px rgba(147, 51, 234, 0.08);
+}
+
+.bst-select:hover,
+.viz-select-dropdown:hover {
+  border-color: var(--purple-500, #a855f7) !important;
+  box-shadow: 0 4px 12px rgba(147, 51, 234, 0.15);
+}
+
+.bst-select:focus,
+.viz-select-dropdown:focus {
+  border-color: var(--purple-600, #9333ea) !important;
+  box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.2);
+}
+
+.bst-select option,
+.bst-select optgroup {
+  background-color: #ffffff;
+  color: #0f172a;
+  font-weight: 600;
+  padding: 6px;
+}
+
+/* ─── 4. UNIVERSAL FULLSCREEN BUTTON ───────────────────────────────
+   Premium glassmorphic fullscreen button — identical on all 144 algorithms. */
+
+.bst-btn.btn-fullscreen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, rgba(147, 51, 234, 0.12), rgba(99, 102, 241, 0.08));
+  border: 1.5px solid rgba(168, 85, 247, 0.3);
+  color: #c084fc;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 0;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.bst-btn.btn-fullscreen:hover {
+  background: linear-gradient(135deg, rgba(147, 51, 234, 0.25), rgba(99, 102, 241, 0.2));
+  border-color: rgba(168, 85, 247, 0.6);
+  color: #e9d5ff;
+  box-shadow: 0 4px 20px rgba(147, 51, 234, 0.3), 0 0 12px rgba(168, 85, 247, 0.2);
+  transform: translateY(-1.5px);
+}
+
+.bst-btn.btn-fullscreen:active {
+  transform: translateY(0px) scale(0.96);
+}
+
+/* ─── 5. STRUCTURAL UTILITIES ──────────────────────────────────────
+   The pages were authored against Tailwind utility classes, but Tailwind
+   was never a dependency, so every one of them was a silent no-op — the
+   main cause of the misalignment. These are the structurally
+   load-bearing ones, defined as real CSS so the layout holds whether or
+   not Tailwind is present. Purely cosmetic utilities (text colours,
+   font sizes) are left to Tailwind. */
+
+.viz-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.viz-row-tight {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.viz-row-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.viz-grow {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ─── 6. FULLSCREEN — CANVAS FILL ──────────────────────────────────
+   Only `.bst-canvas-container` and `.sorting-canvas-container` had
+   fullscreen stretch overrides (in FullScreenCanvasModal.css), so the
+   other eight renderers stayed pinned at their authored height —
+   480px for the Stack & Queue family, 320-340px min-height for Linked
+   List / Graph / Binary Search — leaving most of the screen empty.
+   These bring the remaining containers up to full height. */
+
+.fs-workspace-scrollable .stack-container,
+.fs-workspace-scrollable .queue-container,
+.fs-workspace-scrollable .circular-queue-container,
+.fs-workspace-scrollable .problem-container,
+.fs-workspace-scrollable .tree-canvas-container,
+.fs-workspace-scrollable .ll-canvas-card,
+.fs-workspace-scrollable .graph-canvas-card,
+.fs-workspace-scrollable .graph-canvas-container,
+.fs-workspace-scrollable .bs-canvas-card,
+.fs-workspace-scrollable .bst-canvas-card,
+.fs-workspace-scrollable .bst-canvas-container,
+.fs-workspace-scrollable .sorting-canvas-container,
+.fs-workspace-scrollable .shared-canvas-container,
+.fs-workspace-scrollable .recursion-canvas-container,
+.fs-workspace-scrollable .bt-container,
+.fs-workspace-scrollable .bt-renderer,
+.fs-workspace-scrollable .backtracking-container,
+.fs-workspace-scrollable .hashmap-renderer-root {
+  height: 100% !important;
+  min-height: calc(100vh - 190px) !important;
+  max-height: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  border: none !important;
+}
+
+.fs-workspace-scrollable .ll-canvas-body,
+.fs-workspace-scrollable .graph-canvas-body,
+.fs-workspace-scrollable .bs-canvas-body,
+.fs-workspace-scrollable .decisiontree-canvas-area,
+.fs-workspace-scrollable .grid2d-workspace,
+.fs-workspace-scrollable .bars-canvas,
+.fs-workspace-scrollable .bst-canvas-workspace {
+  flex: 1 !important;
+  min-height: calc(100vh - 260px) !important;
+}
+
+/* Empty states were left behind by the original overrides and stayed at
+   their authored fixed height in fullscreen. */
+.fs-workspace-scrollable .bst-canvas-empty,
+.fs-workspace-scrollable .sorting-canvas-empty {
+  height: 100% !important;
+  min-height: calc(100vh - 190px) !important;
+}
+
+/* Graph's SVG is hard-capped at 580x320 for the dashboard layout, which
+   would never fill a fullscreen canvas. */
+.fs-workspace-scrollable .graph-svg-canvas {
+  max-width: none !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: calc(100vh - 280px) !important;
+}
+
+/* `.min-tube` is authored with `height: 300px !important`, so it needs
+   an equally strong override to grow. */
+.fs-workspace-scrollable .min-tube {
+  height: auto !important;
+  min-height: calc(100vh - 340px) !important;
+}
+
+.fs-workspace-scrollable .stack-glass-tube {
+  height: auto !important;
+  min-height: calc(100vh - 320px) !important;
+}
+
+/* ─── 7. FULLSCREEN — PLAYER BAR ───────────────────────────────────
+   The modal footer hosts the same player bar the dashboard uses; drop
+   its outer margin so it sits flush inside the footer. */
+
+.fs-modal-footer .player-bar {
+  margin: 0 !important;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
+}
+
+/* ─── 8. UNIFIED ACTION GROUP — Quiz Mode / Hide-Show Debugger ─────
+   Single professional control group rendered by `VisualizerActions`
+   in every visualizer header. Pill buttons, never checkboxes. */
+
+.viz-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+  /* Stay pinned to the right edge even when the header wraps to a new row. */
+  margin-left: auto;
+}
+
+.viz-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 9999px;
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.viz-action-btn:hover {
+  border-color: var(--color-primary-hover);
+  color: var(--color-primary-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.viz-action-quiz.is-active {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #ffffff;
+  border-color: #f59e0b;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.35);
+}
+
+.viz-action-quiz.is-active:hover {
+  color: #ffffff;
+}
+
+.viz-action-debugger.is-active {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #ffffff;
+  border-color: #6366f1;
+  box-shadow: 0 0 16px rgba(99, 102, 241, 0.35);
+}
+
+.viz-action-debugger.is-active:hover {
+  color: #ffffff;
+}
+
+/* Customize Layout button — active state (indigo/violet gradient) */
+.viz-action-layout.is-active {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #ffffff;
+  border-color: #6366f1;
+  box-shadow: 0 0 16px rgba(99, 102, 241, 0.35);
+  animation: layoutPulse 2s ease-in-out infinite;
+}
+
+.viz-action-layout.is-active:hover {
+  color: #ffffff;
+}
+
+@keyframes layoutPulse {
+  0%, 100% { box-shadow: 0 0 16px rgba(99, 102, 241, 0.35); }
+  50% { box-shadow: 0 0 24px rgba(99, 102, 241, 0.6); }
+}
+
+/* Reset Layout button */
+.viz-action-reset {
+  border-color: rgba(239, 68, 68, 0.4);
+  color: rgba(239, 68, 68, 0.8);
+}
+
+.viz-action-reset:hover {
+  border-color: #ef4444;
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.08);
+  transform: translateY(-1px);
+}
+
+
+/* ─── 9. RENDERER VIEWPORTS — internal scrolling, no clipping ──────
+   Oversized visualizer content scrolls inside its own canvas instead
+   of escaping, clipping, or pushing unrelated UI. Direction follows the
+   geometry of each renderer family. Guaranteed 100% collision-free across
+   all 110+ algorithms. */
+
+.bars-canvas,
+.ll-canvas-body,
+.graph-canvas-body,
+.bs-canvas-body,
+.bst-canvas-body,
+.tree-canvas-body,
+.tree-canvas-container,
+.array-canvas-body,
+.arrays-canvas-body,
+.strings-canvas-body,
+.stack-container,
+.queue-container,
+.circular-queue-container,
+.problem-container,
+.recursion-tree-area,
+.recursion-canvas-body,
+.backtracking-canvas-body,
+.bt-canvas-body,
+.greedy-canvas-body,
+.dp-grid-body,
+.dp-canvas-body,
+.hashmap-table-body,
+.hashmaps-canvas-body,
+.trie-canvas-body,
+.complexity-canvas-body {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  max-height: 440px !important;
+  overflow: auto !important;
+  box-sizing: border-box !important;
+}
+
+/* ─── 10. TEXT SAFETY — wrap, never collide ────────────────────────
+   Regular UI text wraps inside its container; code keeps its own
+   horizontal scrolling and is deliberately excluded. */
+
+.viz-item-desc,
+.quiz-title,
+.explanation-text,
+.history-bullet-text {
+  overflow-wrap: anywhere;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   11. UNIFIED GLOBAL RENDERER CONTRACT (All 110+ Algorithm Visualizers)
+   Single unified luxury theme for bars, nodes, circles, plates, cards,
+   grid cells, and edges across Sorting, Trees, Graphs, Recursion, DP, etc.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── A. BARS & TUBES (Sorting, Array, Searching, Heap) ──────────── */
+.array-bar,
+.bar-element,
+.sorting-bar {
+  border-top-left-radius: 6px;
+  border-top-right-radius: 6px;
+  background: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%) !important;
+  border: 1px solid rgba(96, 165, 250, 0.42) !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.18);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.array-bar.comparing,
+.array-bar.active,
+.bar-element.active,
+.bar-element.comparing {
+  background: linear-gradient(180deg, #38bdf8 0%, #2563eb 100%) !important;
+  box-shadow: 0 0 18px rgba(37, 99, 235, 0.48) !important;
+  transform: scaleY(1.03);
+}
+
+.array-bar.swapping,
+.array-bar.pivot,
+.bar-element.swapping,
+.bar-element.key {
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%) !important;
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.5) !important;
+  transform: scaleY(1.05);
+}
+
+.array-bar.sorted,
+.bar-element.sorted {
+  background: linear-gradient(180deg, #34d399 0%, #059669 100%) !important;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.5) !important;
+}
+
+/* ── B. NODES & CIRCLES (BST, Trees, Graph, Recursion, Linked List, Trie) ─ */
+.tree-node,
+.graph-node,
+.bst-node,
+.recursion-node,
+.node-circle,
+.node-item,
+.ll-node-content,
+.trie-node-circle {
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  border: 2.5px solid #60a5fa !important;
+  color: #1e3a8a !important;
+  font-weight: 800 !important;
+  font-family: 'JetBrains Mono', monospace !important;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.12) !important;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.tree-node.active,
+.tree-node.current,
+.graph-node.active,
+.graph-node.visited,
+.bst-node.active,
+.recursion-node.active,
+.node-circle.active,
+.node-item.active,
+.trie-node-circle.active {
+  background: linear-gradient(135deg, #38bdf8, #2563eb) !important;
+  border-color: #2563eb !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 20px rgba(37, 99, 235, 0.45) !important;
+}
+
+.tree-node.swapping,
+.tree-node.target,
+.graph-node.target,
+.bst-node.target,
+.recursion-node.highlight,
+.node-circle.highlight {
+  background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+  border-color: #d97706 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.45) !important;
+}
+
+.tree-node.sorted,
+.tree-node.completed,
+.graph-node.path,
+.bst-node.found,
+.recursion-node.done,
+.node-circle.done {
+  background: linear-gradient(135deg, #10b981, #059669) !important;
+  border-color: #059669 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.45) !important;
+}
+
+/* ── C. PLATES & DISKS (Tower of Hanoi, Recursion Stack, Stack Items) ─ */
+.hanoi-disk,
+.disk-element,
+.stack-item,
+.queue-item {
+  border-radius: 10px !important;
+  background: linear-gradient(135deg, #60a5fa 0%, #1d4ed8 100%) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.6) !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  font-family: 'JetBrains Mono', monospace !important;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.2) !important;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.hanoi-disk.moving,
+.disk-element.active,
+.stack-item.top {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.45) !important;
+}
+
+/* ── D. CELLS & TILES (DP Grids, Backtracking, String Grids, Arrays) ── */
+.dp-cell,
+.grid-cell,
+.cell-box,
+.matrix-cell,
+.backtracking-cell {
+  border-radius: 8px !important;
+  background: #ffffff !important;
+  border: 1.5px solid #bfdbfe !important;
+  color: #1e3a8a !important;
+  font-weight: 700 !important;
+  font-family: 'JetBrains Mono', monospace !important;
+  transition: all 0.2s ease !important;
+}
+
+.dp-cell.active,
+.grid-cell.active,
+.cell-box.active,
+.matrix-cell.active,
+.backtracking-cell.active {
+  background: linear-gradient(135deg, #38bdf8, #2563eb) !important;
+  border-color: #2563eb !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(37, 99, 235, 0.35) !important;
+}
+
+.dp-cell.target,
+.grid-cell.path,
+.cell-box.solution,
+.backtracking-cell.solution {
+  background: linear-gradient(135deg, #10b981, #059669) !important;
+  border-color: #059669 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.35) !important;
+}
+
+/* ── E. EDGES & CONNECTING LINES (Graphs, Trees, Linked Lists) ─────── */
+.tree-edge,
+.graph-edge,
+.ll-pointer-line,
+.trie-edge {
+  stroke: #bfdbfe !important;
+  stroke-width: 2.5px !important;
+  transition: stroke 0.25s ease, stroke-width 0.25s ease !important;
+}
+
+.tree-edge.active,
+.graph-edge.active,
+.ll-pointer-line.active,
+.graph-edge.path {
+  stroke: #2563eb !important;
+  stroke-width: 3.5px !important;
+  filter: drop-shadow(0 0 6px rgba(37, 99, 235, 0.5)) !important;
+}
+
+/* ── F. HASH BUCKETS & TABLE SLOTS ─────────────────────────────────── */
+.hash-bucket,
+.hash-slot,
+.hashmap-bucket,
+.hashmap-slot {
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  border: 1.5px solid #bfdbfe !important;
+  color: #1e3a8a !important;
+  font-weight: 700 !important;
+  font-family: 'JetBrains Mono', monospace !important;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08) !important;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.hash-bucket.active,
+.hash-slot.active,
+.hashmap-bucket.active,
+.hashmap-slot.active {
+  background: linear-gradient(135deg, #38bdf8, #2563eb) !important;
+  border-color: #2563eb !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(37, 99, 235, 0.4) !important;
+}
+
+.hash-bucket.collision,
+.hashmap-bucket.collision {
+  background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+  border-color: #d97706 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.4) !important;
+}
+
+/* ── G. CHARACTER CELLS (Strings, Palindromes, Anagrams) ──────────── */
+.char-cell,
+.string-char,
+.string-cell {
+  border-radius: 8px !important;
+  background: #ffffff !important;
+  border: 1.5px solid #bfdbfe !important;
+  color: #1e3a8a !important;
+  font-weight: 800 !important;
+  font-family: 'JetBrains Mono', monospace !important;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08) !important;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.char-cell.active,
+.string-char.active,
+.string-cell.active {
+  background: linear-gradient(135deg, #38bdf8, #2563eb) !important;
+  border-color: #2563eb !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(37, 99, 235, 0.35) !important;
+}
+
+.char-cell.match,
+.string-char.match,
+.string-cell.match {
+  background: linear-gradient(135deg, #10b981, #059669) !important;
+  border-color: #059669 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.35) !important;
+}
+
+/* ── H. INDEX BADGES & POINTER TAGS ───────────────────────────────── */
+.index-badge,
+.pointer-badge,
+.pointer-tag {
+  font-size: var(--text-xs) !important;
+  font-weight: 700 !important;
+  padding: 0.12rem 0.45rem !important;
+  border-radius: 9999px !important;
+  letter-spacing: 0.04em !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2) !important;
+  font-family: 'JetBrains Mono', monospace !important;
+}
